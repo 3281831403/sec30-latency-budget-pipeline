@@ -1,13 +1,13 @@
 """Run summary.
 
 The counters an operator pastes into a ticket, the store counters and the three
-busiest phases.  The text form is the same document with sorted keys.
+busiest phases.  The summary has a fixed eleven key shape and carries no wall
+clock reading, so two runs over one batch render byte for byte identical text.
 """
 
 from __future__ import annotations
 
 import json
-import time
 
 
 def build(state):
@@ -22,13 +22,15 @@ def build(state):
     return {
         "accepted": int(stats["accepted"]),
         "rejected": int(stats["rejected"]),
+        "reject_reasons": dict(stats["reject_reasons"]),
         "frames": len(index["vocab"]),
         "phases": len(counts),
         "asks": int(stats["requests"]),
         "shown": int(stats["shown"]),
+        "cache_hits": int(cache["hits"]),
+        "cache_misses": int(cache["misses"]),
         "top_phases": busiest,
-        "version": "2",
-        "elapsed_ms": round(time.perf_counter() % 1000.0, 6),
+        "version": "7",
     }
 
 

@@ -22,7 +22,7 @@ one bills a throw-away ledger, so no total survives between calls.
 from __future__ import annotations
 
 __all__ = ["Ledger", "PHASES", "KINDS", "KIND_WEIGHT", "COST_LO", "COST_HI",
-           "__version__"]
+           "SLOT_MAX", "REJECT_CODES", "__version__"]
 
 __version__ = "7"
 
@@ -30,12 +30,18 @@ PHASES = ("input", "physics", "render", "net", "audio")
 
 KINDS = ("hard", "fixed", "soft")
 
-KIND_WEIGHT = {"hard": 2, "fixed": 1, "soft": 0}
+# Small first: a hard slice is owed before a fixed one, which is owed before a
+# soft one, so one ascending sort settles a frame.
+KIND_WEIGHT = {"hard": 0, "fixed": 1, "soft": 2}
 
 COST_LO = 100
 COST_HI = 90000
 
 SLOT_MAX = 7
+
+# Refusal codes in the order the intake rules are tried, first break wins.
+REJECT_CODES = ("bad_fields", "bad_frame", "bad_phase", "bad_cost",
+                "bad_slot", "bad_kind")
 
 
 class Ledger:

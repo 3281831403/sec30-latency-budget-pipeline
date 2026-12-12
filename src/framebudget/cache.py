@@ -1,15 +1,21 @@
 """Bounded store for assembled frame lanes.
 
-Keys are the triple a caller asks with.  When a fresh key arrives at a full
-store the least recently used resident leaves.
+Keys are the triple a caller asks with (frame, budget, take).  When a fresh key
+arrives at a full store the least recently used resident leaves.
 
-A lane is never handed out by reference: every fetch returns fresh dicts, so a
-caller that edits its answer cannot poison the next one.
+A lane is never handed out by reference: every store keeps its own copy and
+every fetch returns fresh dicts, so a caller that edits its answer cannot poison
+the next one.  At capacity zero nothing is ever retained, so every question is a
+miss but answers stay correct.
 """
 
 from __future__ import annotations
 
 from collections import OrderedDict
+
+
+def _copy(rows):
+    return [dict(row) for row in rows]
 
 
 class Cache:
@@ -25,12 +31,19 @@ class Cache:
         if key in self._data:
             self.hits += 1
             self._data.move_to_end(key)
-            return self._data[key]
+            return _copy(self._data[key])
         self.misses += 1
         return None
 
     def store(self, key, rows):
-        if key not in self._data and len(self._data) > self.capacity:
+        if self.capacity == 0:
+            return
+        rows = _copy(rows)
+        if key in self._data:
+            self._data.move_to_end(key)
+            self._data[key] = rows
+            return
+        if len(self._data) >= self.capacity:
             self._data.popitem(last=False)
         self._data[key] = rows
 
